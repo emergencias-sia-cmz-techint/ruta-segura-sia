@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUTA SEGURA · SIA CMZ II</title>
+  <style>
+    :root { --navy:#123550; --blue:#146397; --gold:#e6ad3d; --bg:#f3f6f9; --card:#fff; --ok:#1b7f5c; --warn:#c77d00; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:#1b2a38; }
+    header { background:var(--navy); color:#fff; padding:14px 20px; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+    .tab { border:0; padding:8px 14px; border-radius:8px; font-weight:700; cursor:pointer; background:rgba(255,255,255,.15); color:#fff; }
+    .tab.active { background:var(--gold); color:var(--navy); }
+    main { max-width:980px; margin:20px auto; padding:0 16px; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card { background:var(--card); border-radius:12px; padding:18px; margin-bottom:16px; box-shadow:0 4px 16px rgba(0,0,0,.06); }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+    label { display:block; font-size:.8rem; font-weight:700; margin-bottom:4px; color:#4e6275; }
+    input,select { width:100%; padding:10px; border:1px solid #cfd9e3; border-radius:8px; font-size:1rem; }
+    button.btn { border:0; padding:11px 16px; border-radius:8px; font-weight:700; cursor:pointer; background:var(--blue); color:#fff; }
+    button.btn-gold { background:var(--gold); color:var(--navy); }
+    .signal { height:180px; border-radius:12px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:1.3rem; font-weight:800; cursor:pointer; user-select:none; margin:12px 0; }
+    .idle { background:#e6edf4; color:var(--navy); border:2px dashed #9fb3c8; }
+    .wait { background:#b83227; color:#fff; }
+    .go { background:#1b7f5c; color:#fff; }
+    .done { background:var(--navy); color:var(--gold); }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; }
+    .kpi { background:#f5f8fb; padding:12px; border-radius:10px; }
+    .kpi small { color:#5c6f82; display:block; }
+    .kpi strong { font-size:1.3rem; color:var(--navy); }
+    table { width:100%; border-collapse:collapse; }
+    th,td { padding:9px; border-bottom:1px solid #e2e8f0; text-align:left; font-size:.9rem; }
+    .badge { padding:3px 8px; border-radius:999px; font-size:.78rem; font-weight:700; }
+    .ok { background:#dcfce7; color:var(--ok); }
+    .wait-b { background:#fef3c7; color:var(--warn); }
+    #status { font-size:.85rem; font-weight:700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>RUTA SEGURA · SIA CMZ II</strong>
+      <div id="status">Conectando a Firestore...</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-p="inicio">Inicio</button>
+      <button class="tab" data-p="e1">1 · Reacción</button>
+      <button class="tab" data-p="e2">2 · Detención</button>
+      <button class="tab" data-p="panel">Resultados / Vivo</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="inicio" class="panel active card">
+      <h2>Registro de participante</h2>
+      <div class="row">
+        <div><label>Código sesión</label><input id="code" placeholder="Ej. P-01" /></div>
+        <div><label>Nombre</label><input id="name" placeholder="Nombre participante" /></div>
+        <div><label>Área</label><input id="area" value="SIA CMZ II" /></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="goTab('e1')">Ir a Estación 1</button>
+        <button class="btn" onclick="goTab('e2')">Ir a Estación 2</button>
+        <button class="btn" onclick="goTab('panel')">Ver Resultados / Vivo</button>
+      </div>
+    </section>
+
+    <section id="e1" class="panel card">
+      <h2>Estación 1 · Reacción (3 ensayos)</h2>
+      <div id="signal" class="signal idle" onclick="tapSignal()">Toca para iniciar</div>
+      <div class="kpis">
+        <div class="kpi"><small>Ensayos</small><strong id="e1Count">0 / 3</strong></div>
+        <div class="kpi"><small>Promedio</small><strong id="e1Avg">—</strong></div>
+      </div>
+    </section>
+
+    <section id="e2" class="panel card">
+      <h2>Estación 2 · Detención</h2>
+      <div class="row">
+        <div><label>Velocidad (km/h)</label><input id="speed" type="number" value="80" min="20" max="160" /></div>
+        <div>
+          <label>Superficie</label>
+          <select id="surface">
+            <option value="0.75">Seco</option>
+            <option value="0.45">Mojado</option>
+            <option value="0.35">Ripio / calamina</option>
+          </select>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><small>Reacción (m)</small><strong id="dReact">—</strong></div>
+        <div class="kpi"><small>Frenado (m)</small><strong id="dBrake">—</strong></div>
+        <div class="kpi"><small>Total (m)</small><strong id="dTotal">—</strong></div>
+      </div>
+      <button class="btn btn-gold" onclick="saveStation2()">Calcular y guardar Estación 2</button>
+    </section>
+
+    <section id="panel" class="panel card">
+      <h2>Resultados y tablero en tiempo real</h2>
+      <div class="kpis">
+        <div class="kpi"><small>Participantes</small><strong id="kTotal">0</strong></div>
+        <div class="kpi"><small>Completados</small><strong id="kDone">0</strong></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Código</th><th>Nombre</th><th>Reacción</th><th>Detención</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCIh4WJHYx0J5FLVqStRj9wSkxH2RQ5yVs",
+      authDomain: "ruta-segura-cmz2.firebaseapp.com",
+      projectId: "ruta-segura-cmz2",
+      storageBucket: "ruta-segura-cmz2.firebasestorage.app",
+      messagingSenderId: "1055658840272",
+      appId: "1:1055658840272:web:e9ac4cefcb3c825c734ed5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const COL = "ruta_segura_sessions";
+
+    let phase = "idle", timer = null, goAt = 0, trials = [], avgMs = null, latest = [];
+
+    window.goTab = (id) => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.p === id));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === id));
+    };
+    document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => goTab(b.dataset.p)));
+
+    function getCode() {
+      const el = document.getElementById("code");
+      if (!el.value.trim()) el.value = "P-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+      return el.value.trim().toUpperCase();
+    }
+
+    async function saveDoc(payload) {
+      const code = getCode();
+      await setDoc(doc(db, COL, code), {
+        code,
+        name: document.getElementById("name").value.trim() || "Sin nombre",
+        area: document.getElementById("area").value.trim() || "SIA CMZ II",
+        updatedAt: new Date().toISOString(),
+        ...payload
+      }, { merge: true });
+    }
+
+    window.tapSignal = async () => {
+      const box = document.getElementById("signal");
+      if (phase === "idle" || phase === "done") {
+        trials = [];
+        phase = "wait";
+        box.className = "signal wait";
+        box.textContent = "ESPERA EL VERDE...";
+        timer = setTimeout(() => { phase = "go"; goAt = performance.now(); box.className = "signal go"; box.textContent = "¡TOCA AHORA!"; }, 1200 + Math.random() * 2000);
+      } else if (phase === "wait") {
+        clearTimeout(timer); phase = "idle"; box.className = "signal idle"; box.textContent = "Muy rápido. Toca para reiniciar";
+      } else if (phase === "go") {
+        trials.push(Math.round(performance.now() - goAt));
+        avgMs = Math.round(trials.reduce((a,b) => a+b, 0) / trials.length);
+        document.getElementById("e1Count").textContent = `${trials.length} / 3`;
+        document.getElementById("e1Avg").textContent = `${avgMs} ms`;
+        if (trials.length >= 3) {
+          phase = "done"; box.className = "signal done"; box.textContent = `Listo: ${avgMs} ms (guardado)`;
+          await saveDoc({ reactionAvgMs: avgMs, reactionDone: true });
+        } else {
+          phase = "wait"; box.className = "signal wait"; box.textContent = `Ensayo ${trials.length}/3 · Espera verde...`;
+          timer = setTimeout(() => { phase = "go"; goAt = performance.now(); box.className = "signal go"; box.textContent = "¡TOCA AHORA!"; }, 1200 + Math.random() * 2000);
+        }
+      }
+    };
+
+    window.saveStation2 = async () => {
+      const v = (Number(document.getElementById("speed").value) || 80) / 3.6;
+      const mu = Number(document.getElementById("surface").value) || 0.75;
+      const row = latest.find(r => r.code === getCode());
+      const rtSec = (row?.reactionAvgMs || avgMs || 1000) / 1000;
+      const reactM = Number((v * rtSec).toFixed(1));
+      const brakeM = Number(((v * v) / (2 * mu * 9.81)).toFixed(1));
+      const totalM = Number((reactM + brakeM).toFixed(1));
+      document.getElementById("dReact").textContent = `${reactM} m`;
+      document.getElementById("dBrake").textContent = `${brakeM} m`;
+      document.getElementById("dTotal").textContent = `${totalM} m`;
+      await saveDoc({ stoppingTotalM: totalM, stoppingDone: true });
+    };
+
+    onSnapshot(collection(db, COL), (snap) => {
+      document.getElementById("status").textContent = "Firestore en vivo ✓";
+      latest = [];
+      snap.forEach(d => latest.push(d.data()));
+      latest.sort((a,b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+      document.getElementById("kTotal").textContent = latest.length;
+      document.getElementById("kDone").textContent = latest.filter(r => r.reactionDone && r.stoppingDone).length;
+      document.getElementById("rows").innerHTML = latest.map(r => {
+        const ok = r.reactionDone && r.stoppingDone;
+        return `<tr><td><b>${r.code||""}</b></td><td>${r.name||""}</td><td>${r.reactionAvgMs ? r.reactionAvgMs+" ms":"—"}</td><td>${r.stoppingTotalM ? r.stoppingTotalM+" m":"—"}</td><td><span class="badge ${ok?"ok":"wait-b"}">${ok?"Listo":"En curso"}</span></td></tr>`;
+      }).join("");
+    }, () => {
+      document.getElementById("status").textContent = "Error de conexión Firestore";
+    });
+  </script>
+</body>
+</html>
